@@ -65,10 +65,16 @@ func TestSandboxImagesFailClosedOnArchitectureMismatch(t *testing.T) {
 				if idx < 0 {
 					t.Errorf("%s missing dpkg --print-architecture check", tc.dockerfile)
 				} else {
-					runtime := text[idx:]
-					for _, bin := range tc.binaries {
-						if !strings.Contains(runtime, bin) {
-							t.Errorf("%s runtime architecture check missing %q", tc.dockerfile, bin)
+					after := text[idx:]
+					_, rest, hasFor := strings.Cut(after, "for bin in")
+					loopList, _, hasDo := strings.Cut(rest, "; do")
+					if !hasFor || !hasDo {
+						t.Errorf("%s missing runtime binary loop (for bin in ...; do)", tc.dockerfile)
+					} else {
+						for _, bin := range tc.binaries {
+							if !strings.Contains(loopList, bin) {
+								t.Errorf("%s runtime architecture check missing %q", tc.dockerfile, bin)
+							}
 						}
 					}
 				}
